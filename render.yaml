@@ -1,10 +1,4 @@
-# Render Blueprint: one click deploy of database + API + website.
-databases:
-  - name: codemind-db
-    plan: free
-    databaseName: codemind
-    user: codemind
-
+# Render Blueprint: one click deploy of API + website (uses SQLite so no extra Postgres DB is needed).
 services:
   - type: web
     name: codemind-api
@@ -18,9 +12,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: DATABASE_URL
-        fromDatabase:
-          name: codemind-db
-          property: connectionString
+        value: sqlite:///./codemind.db
       - key: SECRET_KEY
         generateValue: true
       - key: EMBEDDING_PROVIDER
