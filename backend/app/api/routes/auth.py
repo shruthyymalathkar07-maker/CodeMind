@@ -53,7 +53,10 @@ def setup(body: SetupIn, db: Session = Depends(get_db)):
         raise HTTPException(400, "Username min 3, password min 6, secret code min 4 characters")
     u = User(username=body.username.strip(), password_hash=hash_password(body.password),
              is_admin=True, secret_code_hash=hash_password(body.secret_code))
-    db.add(u); db.commit(); db.refresh(u)
+    db.add(u)
+    if u.username != "demo" and not db.query(User).filter_by(username="demo").first():
+        db.add(User(username="demo", password_hash=hash_password("demo123"), is_admin=False))
+    db.commit(); db.refresh(u)
     return _token_response(u)
 
 @router.post("/owner/verify")

@@ -14,6 +14,10 @@ export default function Login() {
     e.preventDefault(); setErr(""); setBusy(true);
     try { await login(u.trim(), p); } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
+  const demoLogin = async () => {
+    setU("demo"); setP("demo123"); setErr(""); setBusy(true);
+    try { await login("demo", "demo123"); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
   return (
     <AuthLayout>
       <form className="card login" onSubmit={submit}>
@@ -24,7 +28,10 @@ export default function Login() {
         <label>Password<input type="password" value={p} onChange={(e) => setP(e.target.value)} required /></label>
         {err && <div className="error">{err}</div>}
         <button className="btn primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-        <small className="muted">Don’t have an account? <Link to="/create-account">Create account</Link></small>
+        <button type="button" className="btn ghost" disabled={busy} onClick={demoLogin}>
+          Try Demo Account (demo / demo123)
+        </button>
+        <small className="muted">First-time owner? <Link to="/create-account">Create account</Link></small>
       </form>
     </AuthLayout>
   );
