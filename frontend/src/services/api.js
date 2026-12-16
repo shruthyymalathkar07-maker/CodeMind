@@ -5,13 +5,24 @@ export const tokenStore = {
   set: (t) => localStorage.setItem("cm_token", t),
   clear: () => localStorage.removeItem("cm_token"),
 };
-async function req(path, { method = "GET", body } = {}) {
+async function req(path, { method = "GET", body, timeoutMs = 45000 } = {}) {
   const t = tokenStore.get();
-  const res = await fetch(BASE + path, {
-    method,
-    headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("Request timed out — please try again.");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.status === 401 && !path.startsWith("/auth/login")) {
     tokenStore.clear();
     window.dispatchEvent(new Event("cm-logout"));

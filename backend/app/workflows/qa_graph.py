@@ -33,9 +33,24 @@ def rewrite(s: State):
     except Exception:
         return {"standalone": s["question"]}
 
+def _file_chunks(repo_id: int, question: str, limit: int = 8) -> list[dict]:
+    """Fast-path when the user asks about a specific file path (e.g. 'Explain the file foo.py')."""
+    paths = [m.group(1) for m in re.finditer(r"([\w@./\-]+\.\w+)", question)]
+    if not paths:
+        return []
+    all_chunks = bm25.load_chunks(repo_id)
+    matched = [c for c in all_chunks if any(c["file"] == p or c["file"].endswith("/" + p) for p in paths)]
+    if not matched:
+        return []
+    matched.sort(key=lambda c: (c["file"], c["start_line"]))
+    return [{**c, "score": 1.0} for c in matched[:limit]]
+
 def retrieve(s: State):
     q = s["standalone"]
     ov = bool(OVERVIEW.search(q))
+    direct = _file_chunks(s["repo_id"], q)
+    if direct:
+        return {"overview": ov, "chunks": direct}
     return {"overview": ov, "chunks": hybrid.hybrid_search(s["repo_id"], q, k=8 if ov else 6)}
 
 def expand(s: State):

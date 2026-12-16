@@ -3,7 +3,11 @@ from app.retrieval import bm25, reranker, vector_store
 
 def hybrid_search(repo_id: int, query: str, k: int = 8, pool: int = 20) -> list[dict]:
     scores, items = {}, {}
-    for results in (vector_store.vector_search(repo_id, query, pool), bm25.keyword_search(repo_id, query, pool)):
+    try:
+        vec_hits = vector_store.vector_search(repo_id, query, pool)
+    except Exception:
+        vec_hits = []          # fall back to BM25 if embedding API or Qdrant is slow/rate-limited
+    for results in (vec_hits, bm25.keyword_search(repo_id, query, pool)):
         for rank, c in enumerate(results):
             key = (c["file"], c["start_line"])
             items.setdefault(key, c)
