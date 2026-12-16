@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL || "/api";
+const rawBase = (import.meta.env.VITE_API_URL || "/api").trim().replace(/\/+$/, "");
+const BASE = rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 export const tokenStore = {
   get: () => localStorage.getItem("cm_token"),
   set: (t) => localStorage.setItem("cm_token", t),

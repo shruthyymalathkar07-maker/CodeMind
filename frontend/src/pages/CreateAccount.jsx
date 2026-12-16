@@ -7,13 +7,18 @@ import AuthLayout from "../components/AuthLayout.jsx";
 
 export default function CreateAccount() {
   const { login } = useAuth();
-  const [owner, setOwner] = useState(null);      // null = loading
+  const [owner, setOwner] = useState(null);      // null = loading, "error" = failed to check
   const [step, setStep] = useState("code");      // code -> edit -> done (only when owner exists)
   const [f, setF] = useState({ u: "", p: "", p2: "", code: "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  useEffect(() => { api.setupStatus().then((r) => setOwner(r.owner_exists)).catch((e) => { setErr(e.message); setOwner(true); }); }, []);
+  const loadStatus = () => {
+    setErr("");
+    setOwner(null);
+    api.setupStatus().then((r) => setOwner(r.owner_exists)).catch((e) => { setErr(e.message); setOwner("error"); });
+  };
+  useEffect(() => { loadStatus(); }, []);
 
   const run = (fn) => async (e) => {
     e.preventDefault(); setErr(""); setBusy(true);
@@ -37,6 +42,14 @@ export default function CreateAccount() {
       <div className="card login">
         <Logo size={64} />
         {owner === null && <p className="muted">Loading…</p>}
+
+        {owner === "error" && (
+          <>
+            <h2>Connection error</h2>
+            <div className="error">{err || "Could not reach server."}</div>
+            <button type="button" className="btn primary" onClick={loadStatus}>Retry</button>
+          </>
+        )}
 
         {owner === false && (
           <form onSubmit={create}>

@@ -4,8 +4,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import admin, auth, chat, dashboard, repos
 from app.core.config import settings
+from app.core.security import hash_password
 from app.database.session import Base, SessionLocal, engine
-from app.models import Repository
+from app.models import Repository, User
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -19,6 +20,8 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("Could not connect to the database - check DATABASE_URL")
     with SessionLocal() as db:   # a restart can interrupt indexing; mark those so they can be re-run
         db.query(Repository).filter(Repository.index_status == "indexing").update({"index_status": "failed"})
+        if not db.query(User).filter_by(username="demo").first():
+            db.add(User(username="demo", password_hash=hash_password("demo123"), is_admin=False))
         db.commit()
     yield   # no default admin: the first company person creates the owner account in the UI
 
